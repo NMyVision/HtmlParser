@@ -54,6 +54,9 @@ namespace NMyVision
 		internal static HtmlNode CreateText(string content = "")
 			=> new HtmlNode(HtmlNodeType.Text) { Content = content };
 
+		internal static HtmlNode CreateExpression(string content = "")
+			=> new HtmlNode(HtmlNodeType.Expression) { Content = content };
+
 		internal void AddChildren(IEnumerable<HtmlNode> enumerable)
 			=> this.children.AddRange(enumerable);
 
@@ -71,5 +74,16 @@ namespace NMyVision
 		public bool HasAttributes()
 			=> this.Attributes?.Any() ?? false;
 
+		/// <summary>
+		/// True for JSX elements whose tag starts with an uppercase letter (a component reference).
+		/// </summary>
+		public bool IsComponent()
+			=> Type == HtmlNodeType.Element && !string.IsNullOrEmpty(Tag) && char.IsUpper(Tag[0]);
+
+		/// <summary>
+		/// True for a JSX fragment: an element with no tag name (&lt;&gt;...&lt;/&gt;).
+		/// </summary>
+		public bool IsFragment()
+			=> Type == HtmlNodeType.Element && Tag != null && Tag.Length == 0;
 	}
 }

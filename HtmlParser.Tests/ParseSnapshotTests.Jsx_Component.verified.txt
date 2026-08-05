@@ -1,0 +1,101 @@
+﻿{
+  Source:
+<TodoList items={todos} {...listProps}>
+    <header class='top'>{title}</header>
+    <ul>
+        <li data-prop={ item.value } hidden={!visible}>{item.name} ({item.count})</li>
+    </ul>
+    <Footer.Copyright year={new Date().getFullYear()} />
+</TodoList>,
+  Nodes: [
+    {
+      Attributes: [
+        {
+          IsExpression: true,
+          Name: items,
+          Value: todos
+        }
+      ],
+      Children: [
+        {
+          Attributes: [
+            {
+              IsExpression: false,
+              Name: class,
+              Value: top
+            }
+          ],
+          Children: [
+            {
+              Content: title,
+              Type: Expression
+            }
+          ],
+          EndTag: header,
+          Tag: header,
+          Type: Element
+        },
+        {
+          Children: [
+            {
+              Attributes: [
+                {
+                  IsExpression: true,
+                  Name: data-prop,
+                  Value:  item.value 
+                },
+                {
+                  IsExpression: true,
+                  Name: hidden,
+                  Value: !visible
+                }
+              ],
+              Children: [
+                {
+                  Content: item.name,
+                  Type: Expression
+                },
+                {
+                  Content:  (,
+                  Type: Text
+                },
+                {
+                  Content: item.count,
+                  Type: Expression
+                },
+                {
+                  Content: ),
+                  Type: Text
+                }
+              ],
+              EndTag: li,
+              Tag: li,
+              Type: Element
+            }
+          ],
+          EndTag: ul,
+          Tag: ul,
+          Type: Element
+        },
+        {
+          Attributes: [
+            {
+              IsExpression: true,
+              Name: year,
+              Value: new Date().getFullYear()
+            }
+          ],
+          SelfClosing: true,
+          Tag: Footer.Copyright,
+          Type: Element
+        }
+      ],
+      EndTag: TodoList,
+      Spreads: [
+        listProps
+      ],
+      Tag: TodoList,
+      Type: Element
+    }
+  ]
+}

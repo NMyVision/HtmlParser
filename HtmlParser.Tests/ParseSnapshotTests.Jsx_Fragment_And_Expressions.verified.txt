@@ -1,0 +1,20 @@
+﻿{
+  Source: <>{items.map(i => <span key={i.id}>{i.label}</span>)}<hr /></>,
+  Nodes: [
+    {
+      Children: [
+        {
+          Content: items.map(i => <span key={i.id}>{i.label}</span>),
+          Type: Expression
+        },
+        {
+          SelfClosing: true,
+          Tag: hr,
+          Type: Element
+        }
+      ],
+      Tag: <fragment>,
+      Type: Element
+    }
+  ]
+}

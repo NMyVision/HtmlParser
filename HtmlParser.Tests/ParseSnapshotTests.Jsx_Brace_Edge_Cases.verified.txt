@@ -1,0 +1,37 @@
+﻿{
+  Source: <div a={{ x: 1, y: { z: 2 } }} b={"}"} c={`\`}`}>{'{'}literal</div>,
+  Nodes: [
+    {
+      Attributes: [
+        {
+          IsExpression: true,
+          Name: a,
+          Value: { x: 1, y: { z: 2 } }
+        },
+        {
+          IsExpression: true,
+          Name: b,
+          Value: "}"
+        },
+        {
+          IsExpression: true,
+          Name: c,
+          Value: `\`}`
+        }
+      ],
+      Children: [
+        {
+          Content: '{',
+          Type: Expression
+        },
+        {
+          Content: literal,
+          Type: Text
+        }
+      ],
+      EndTag: div,
+      Tag: div,
+      Type: Element
+    }
+  ]
+}

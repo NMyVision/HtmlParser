@@ -1,0 +1,144 @@
+﻿{
+  Source:
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title>Pug</title>
+        <script type="text/javascript"> if (foo) { bar(1 + 5) } </script>
+    </head>
+    <body>
+        <!-- header -->
+        <h1>Pug - node template engine</h1>
+        <div id="container" class="col">
+            <p>You are amazing</p>
+            <input type='text' required />
+            <br>
+        </div>
+    </body>
+</html>,
+  Nodes: [
+    {
+      Content: DOCTYPE html,
+      Type: DocType
+    },
+    {
+      Attributes: [
+        {
+          IsExpression: false,
+          Name: lang,
+          Value: en
+        }
+      ],
+      Children: [
+        {
+          Children: [
+            {
+              Children: [
+                {
+                  Content: Pug,
+                  Type: Text
+                }
+              ],
+              EndTag: title,
+              Tag: title,
+              Type: Element
+            },
+            {
+              Attributes: [
+                {
+                  IsExpression: false,
+                  Name: type,
+                  Value: text/javascript
+                }
+              ],
+              Content:  if (foo) { bar(1 + 5) } ,
+              EndTag: script,
+              Tag: script,
+              Type: Element
+            }
+          ],
+          EndTag: head,
+          Tag: head,
+          Type: Element
+        },
+        {
+          Children: [
+            {
+              Content:  header ,
+              Type: Comment
+            },
+            {
+              Children: [
+                {
+                  Content: Pug - node template engine,
+                  Type: Text
+                }
+              ],
+              EndTag: h1,
+              Tag: h1,
+              Type: Element
+            },
+            {
+              Attributes: [
+                {
+                  IsExpression: false,
+                  Name: id,
+                  Value: container
+                },
+                {
+                  IsExpression: false,
+                  Name: class,
+                  Value: col
+                }
+              ],
+              Children: [
+                {
+                  Children: [
+                    {
+                      Content: You are amazing,
+                      Type: Text
+                    }
+                  ],
+                  EndTag: p,
+                  Tag: p,
+                  Type: Element
+                },
+                {
+                  Attributes: [
+                    {
+                      IsExpression: false,
+                      Name: type,
+                      Value: text
+                    },
+                    {
+                      IsExpression: false,
+                      Name: required,
+                      Value: null
+                    }
+                  ],
+                  SelfClosing: true,
+                  Tag: input,
+                  Type: Element
+                },
+                {
+                  SelfClosing: true,
+                  Tag: br,
+                  Type: Element
+                }
+              ],
+              EndTag: div,
+              Tag: div,
+              Type: Element
+            }
+          ],
+          EndTag: body,
+          Tag: body,
+          Type: Element
+        }
+      ],
+      EndTag: html,
+      Tag: html,
+      Type: Element
+    }
+  ]
+}

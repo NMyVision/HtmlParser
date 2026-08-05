@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -7,12 +7,13 @@ namespace NMyVision
     public class HtmlParser
 	{
 		int index = 0;
-		Queue<char> q;
 
 		readonly ParserOptions options;
 
+		bool Jsx => options.Mode == SyntaxMode.Jsx;
+
 		public string Source { get; private set; }
-		
+
 		public HtmlParser(ParserOptions options = null)
 		{
 			this.options = options ?? ParserOptions.Default;
@@ -21,35 +22,44 @@ namespace NMyVision
 
 		public IEnumerable<HtmlNode> Parse(string source)
 		{
-			this.Source = source;
+			this.Source = source ?? string.Empty;
 
 			this.index = 0;
-			this.q = new Queue<char>(source);
 
 			return InternalParse();
 		}
-		
+
+		bool Any => index < Source.Length;
+
+		// '\0' at end of input so lookahead checks simply fail instead of throwing.
+		char Current => index < Source.Length ? Source[index] : '\0';
+
+		// Ordinal compare against the source at the current position; false when not enough input remains.
+		bool PeekIs(string text)
+			=> index + text.Length <= Source.Length
+				&& string.CompareOrdinal(Source, index, text, 0, text.Length) == 0;
+
 		private IEnumerable<HtmlNode> InternalParse(HtmlNode parent = null)
 		{
 			var list = new List<HtmlNode>();
 			HtmlNode node = null;
-			while (q.Any())
+			while (Any)
 			{
-				var c = q.Peek();
+				var c = Current;
 
-				if (q.Peek(2) == "</")
+				if (PeekIs("</"))
 				{
 					Dequeue(2);
+					// JSX fragment close: </>
+					var endTag = Current == '>' ? string.Empty : GetUpTo('>');
 					if (parent != null)
-						parent.EndTag = GetUpTo('>');
+						parent.EndTag = endTag;
 					else if (node != null)
-						node.EndTag = GetUpTo('>');
-					else
-						GetUpTo('>');
+						node.EndTag = endTag;
 					Dequeue();
 					return list;
 				}
-				else if (q.Peek(4) == "<!--")
+				else if (PeekIs("<!--"))
 				{
 					var comment = GetComment();
 					node = HtmlNode.CreateComment();
@@ -57,7 +67,7 @@ namespace NMyVision
 					list.Add(node);
 
 				}
-				else if (q.Peek(2) == "<!")
+				else if (PeekIs("<!"))
 				{
 					node = CreateDocType();
 					list.Add(node);
@@ -67,15 +77,16 @@ namespace NMyVision
 					node = HtmlNode.CreateElement(index);
 
 					Dequeue();
-					node.Tag = GetTagName();
+					// JSX fragment open: <>
+					node.Tag = (Jsx && Current == '>') ? string.Empty : GetTagName();
 
-					if (q.Peek() == ' ' || q.Peek() == '\r')
+					if (Current == ' ' || Current == '\r')
 
 						node.Attributes = GetAttributes();
 
 					SkipSpace();
 
-					if (!q.Any())
+					if (!Any)
 					{
 						node.SetEndIndex(index, Source);
 						list.Add(node);
@@ -83,7 +94,7 @@ namespace NMyVision
 					}
 
 					// instantly closed
-					if (q.Peek() == '>' && (q.Peek(3) == "></"))
+					if (node.Tag.Length > 0 && PeekIs("></"))
 					{
 						Dequeue(3);
 						node.EndTag = GetUpTo('>');
@@ -93,15 +104,15 @@ namespace NMyVision
 						list.Add(node);
 					}
 					// self closing element
-					else if (q.Peek(2) == "/>")
+					else if (PeekIs("/>"))
 					{
 						Dequeue(2);
 						node.SelfClosing = true;
 						node.SetEndIndex(index, Source);
 						list.Add(node);
 					}
-					// self closing tags that don't have '/>' ie: <br>
-					else if (q.Peek() == '>' && options.SelfClosingTags.Contains(node.Tag))
+					// self closing tags that don't have '/>' ie: <br> (HTML only; JSX has no implicit void tags)
+					else if (!Jsx && Current == '>' && options.SelfClosingTags.Contains(node.Tag))
 					{
 						Dequeue();
 						node.SelfClosing = true;
@@ -125,16 +136,22 @@ namespace NMyVision
 					node.SetEndIndex(index, Source);
 					list.Add(node);
 				}
+				else if (Jsx && c == '{')
+				{
+					// JSX expression container in child position: <div>{ expr }</div>
+					list.Add(HtmlNode.CreateExpression(GetBalancedBraces()));
+				}
 				else
 				{
-					var text = string.Empty;
+					var start = index;
 
-					while (q.Any())
+					while (Any)
 					{
-						text += Dequeue();
-						if (q.Any() && q.Peek() == '<') break;
+						Dequeue();
+						if (Any && (Current == '<' || (Jsx && Current == '{'))) break;
 
 					}
+					var text = Source.Substring(start, index - start);
 					if (text.Trim().Length == 0)
 					{
 						if (options.IgnoreWhitespace == false)
@@ -169,19 +186,29 @@ namespace NMyVision
 		{
 			var attrs = new HtmlAttributeCollection();
 
-			if (!q.Any()) return attrs;
-			
+			if (!Any) return attrs;
+
 			SkipSpace();
 
-			if (q.Peek() == '/') return attrs;
+			if (Current == '/') return attrs;
 
 
 			do
 			{
-				attrs.Add(GetAttribute());
+				// JSX spread attribute: <div {...props}>
+				if (Jsx && Current == '{')
+				{
+					var expr = GetBalancedBraces().Trim();
+					if (expr.StartsWith("..."))
+						attrs.Spreads.Add(expr.Substring(3).Trim());
+					else
+						attrs.Spreads.Add(expr);
+				}
+				else
+					attrs.Add(GetAttribute());
 				SkipSpace();
 
-			} while (q.Any() && q.Peek() != '>' && q.Peek(2) != "/>");
+			} while (Any && Current != '>' && !PeekIs("/>"));
 
 			return attrs;
 
@@ -189,22 +216,29 @@ namespace NMyVision
 			{
 				var name = GetUpTo('=', ' ', '>');
 
-				if (q.Peek() == ' ' || q.Peek() == '>') return new KeyValuePair<string, string>(name, null);
+				if (Current == ' ' || Current == '>') return new KeyValuePair<string, string>(name, null);
 
 				Dequeue();
 
-				if (q.Peek() == '>') return new KeyValuePair<string, string>(name, null);
+				// JSX expression value: attr={ expr } — stored without braces, flagged via IsExpression
+				if (Jsx && Current == '{')
+				{
+					attrs.AddExpression(name, GetBalancedBraces());
+					return new KeyValuePair<string, string>(name, null);
+				}
 
-				if (q.Peek(2) == "''" || q.Peek(2) == "\"\"" || q.Peek(2) == "``")
+				if (Current == '>') return new KeyValuePair<string, string>(name, null);
+
+				if (PeekIs("''") || PeekIs("\"\"") || PeekIs("``"))
 				{
 					Dequeue(2);
 					return new KeyValuePair<string, string>(name, string.Empty);
 				}
 
-				if (q.Any())
+				if (Any)
 				{
 					// attr=value is valid so check for the scenerio
-					if (q.Peek() == '\'' || q.Peek() == '"' || q.Peek() == '`')
+					if (Current == '\'' || Current == '"' || Current == '`')
 					{
 						var del = Dequeue();
 						var value = GetUpTo(del);
@@ -225,11 +259,47 @@ namespace NMyVision
 
 		string GetTagName() => GetUpTo(' ', '>', '/', '\r', '\n');
 
+		/// <summary>
+		/// Consumes a { ... } block (opening brace included) and returns the inner text verbatim.
+		/// Tracks nested braces and skips over ', " and ` string literals so braces inside them don't count.
+		/// </summary>
+		string GetBalancedBraces()
+		{
+			Dequeue(); // {
+			var start = index;
+			var depth = 1;
+			char? quote = null;
+
+			while (Any)
+			{
+				var c = Dequeue();
+
+				if (quote != null)
+				{
+					if (c == '\\' && Any)
+						Dequeue();
+					else if (c == quote)
+						quote = null;
+				}
+				else if (c == '\'' || c == '"' || c == '`')
+					quote = c;
+				else if (c == '{')
+					depth++;
+				else if (c == '}')
+				{
+					depth--;
+					if (depth == 0) return Source.Substring(start, index - 1 - start);
+				}
+			}
+
+			return Source.Substring(start);
+		}
+
 		string GetUpTo(params char[] chars)
-			 => GetUpTo(() => chars.Contains(q.Peek()));
+			 => GetUpTo(() => chars.Contains(Current));
 
 		string GetUpTo(string text)
-			=> GetUpTo(() => this.q.Peek(text.Length) == text);
+			=> GetUpTo(() => PeekIs(text));
 
 		string GetComment()
 		{
@@ -241,38 +311,27 @@ namespace NMyVision
 
 		string GetUpTo(Func<bool> fn)
 		{
-			var text = string.Empty;
-			while (q.Any())
+			var start = index;
+			while (Any)
 			{
-				text += Dequeue();
-				if (!q.Any()) return text;
+				Dequeue();
+				if (!Any) return Source.Substring(start);
 				if (fn())
 					break;
 			}
-			return text;
+			return Source.Substring(start, index - start);
 		}
 
 		void SkipSpace()
 		{
-			while (q.Any() && (q.Peek() == ' ' || q.Peek() == '\r' || q.Peek() == '\n'))
+			while (Any && (Current == ' ' || Current == '\r' || Current == '\n'))
 				Dequeue();
 		}
 
 		char Dequeue()
-		{
-			index++;
-			return q.Dequeue();
-		}
+			=> Source[index++];
 
-		string Dequeue(int length)
-		{
-			string text = string.Empty;
-			while (length-- > 0)
-			{
-				index++;
-				text += q.Dequeue();
-			}
-			return text;
-		}
+		void Dequeue(int length)
+			=> index += length;
 	}
 }

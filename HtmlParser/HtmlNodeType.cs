@@ -6,6 +6,7 @@
 		Whitespace,
 		Comment,
 		Element,
-		Text
+		Text,
+		Expression
 	}
 }

@@ -1,6 +1,6 @@
 # Simple HTML parser
 
-Convert html string into a simple object[]. Handles real world html.
+Convert html string into a simple object[]. Handles real world html, and optionally JSX-like syntax.
 
 ![NuGet](https://img.shields.io/nuget/v/NMyVision.HtmlParser?raw=true&style=flat-square&logo=nuget)
 
@@ -11,9 +11,9 @@ Install-Package NMyVision.HtmlParser
 ## Simple Example
 ```c#
 var source = "<div data-field='sample'>Inner Text</div>";
-var parser = new Parser(source);
+var parser = new HtmlParser();
 
-parser.Parse();
+var nodes = parser.Parse(source);
 ```
 
 returns this object.
@@ -169,7 +169,36 @@ To
 ```
 
 
+## JSX Mode
+
+Version 2.0 adds an opt-in JSX-like syntax mode. Create the parser with `ParserOptions.Jsx` (or set `Mode = SyntaxMode.Jsx`); the default `Html` mode is unchanged.
+
+```c#
+var parser = new HtmlParser(ParserOptions.Jsx);
+
+var nodes = parser.Parse("<li data-prop={ item.value }>{item.name}</li>");
+```
+
+What JSX mode adds:
+
+- **Expression containers** — `{expr}` in child position becomes a node of type `Expression` with the expression text in `Content`. Nested braces and braces inside `'`, `"`, and `` ` `` string literals are handled.
+- **Expression attributes** — `attr={ expr }` stores the inner text verbatim (spacing preserved) and flags the attribute via `Attributes.IsExpression("attr")`, so the original `{ ... }` form can be regenerated exactly.
+- **Spread attributes** — `<div {...props}>` lands in `Attributes.Spreads`.
+- **Fragments** — `<>...</>` parses as an element with an empty tag; check with `node.IsFragment()`.
+- **Components** — `node.IsComponent()` is true for capitalized tags (`<MyButton>`, `<Foo.Bar>`).
+- **No implicit void tags** — in JSX mode `<br>` is not auto-closed; use `<br />`.
+
+`OuterHTML` still returns the exact source slice for each element, so input can be round-tripped.
+
 ## Releases
+
+2.0.0
+- JSX-like syntax mode (`ParserOptions.Jsx`): expression containers, expression/spread attributes, fragments, component detection
+- New node type `Expression`; new members `HtmlNode.IsComponent()`, `HtmlNode.IsFragment()`, `HtmlAttributeCollection.IsExpression()`, `HtmlAttributeCollection.Spreads`
+- Parser core rewritten to read the source string directly instead of a `Queue<char>`, removing per-character allocations and string concatenation
+- `Extensions.Peek(Queue<char>, int)` is obsolete and will be removed in a future release
+- Library now multi-targets `netstandard2.0` and `net8.0`
+- README included in the NuGet package
 
 1.0.8
 - Bug fix name only attribute fix

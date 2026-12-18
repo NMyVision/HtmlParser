@@ -192,6 +192,9 @@ What JSX mode adds:
 
 ## Releases
 
+2.0.1
+- Bug fix: attributes were dropped when a line break (LF) followed the tag name, e.g. `<svg\n  width="24">`, and the element was read as text
+
 2.0.0
 - JSX-like syntax mode (`ParserOptions.Jsx`): expression containers, expression/spread attributes, fragments, component detection
 - New node type `Expression`; new members `HtmlNode.IsComponent()`, `HtmlNode.IsFragment()`, `HtmlAttributeCollection.IsExpression()`, `HtmlAttributeCollection.Spreads`

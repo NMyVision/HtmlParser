@@ -144,5 +144,16 @@ namespace NMyVision.HtmlParserTests
             Assert.AreEqual(1, el.Attributes.Count);
 
         }
+
+        [TestMethod()]
+        public void AttributesOnLineAfterTagNameWithLfTest()
+        {
+            var hp = new HtmlParser();
+
+            var result = hp.Parse("<svg\n  width=\"24\"\n  height=\"24\"\n>\n</svg>").First();
+
+            Assert.AreEqual("svg", result.Tag);
+            Assert.AreEqual(2, result.Attributes.Count);
+        }
     }
 }

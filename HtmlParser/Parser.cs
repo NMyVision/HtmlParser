@@ -80,7 +80,7 @@ namespace NMyVision
 					// JSX fragment open: <>
 					node.Tag = (Jsx && Current == '>') ? string.Empty : GetTagName();
 
-					if (Current == ' ' || Current == '\r')
+					if (char.IsWhiteSpace(Current))
 
 						node.Attributes = GetAttributes();
 
@@ -324,7 +324,7 @@ namespace NMyVision
 
 		void SkipSpace()
 		{
-			while (Any && (Current == ' ' || Current == '\r' || Current == '\n'))
+			while (Any && char.IsWhiteSpace(Current))
 				Dequeue();
 		}
 

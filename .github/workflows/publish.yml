@@ -1,51 +1,60 @@
-name: publish to nuget
+name: Publish NuGet package
+
 on:
-  workflow_dispatch:
-    inputs:
-      logLevel:
-        description: 'Log level'     
-        required: true
-        default: 'warning'
   push:
-    branches:
-      - master # Default release branch
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   publish:
-    name: build, pack & publish
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      # - name: Setup dotnet
-      #   uses: actions/setup-dotnet@v1
-      #   with:
-      #     dotnet-version: 3.1.200
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
-      # Preserve annotated release tags, including when a publish is retried.
-      - name: Check for an existing version tag
-        id: release_tag
+      - name: Restore
+        run: dotnet restore NMyVision.HtmlParser.sln
+
+      - name: Test
+        run: dotnet test HtmlParser.Tests/NMyVision.HtmlParserTests.csproj --no-restore --configuration Release
+
+      - name: Pack
         shell: bash
         run: |
-          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' HtmlParser/NMyVision.HtmlParser.csproj)
-          test -n "$version"
-          tag=$(git ls-remote --tags origin "refs/tags/v$version")
-          if [[ -n "$tag" ]]; then
-            echo "create=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "create=true" >> "$GITHUB_OUTPUT"
+          # Manual releases from main use the version declared in the project.
+          project=HtmlParser/NMyVision.HtmlParser.csproj
+          version=$(dotnet msbuild "$project" -getProperty:Version)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
           fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || exit 1
+          dotnet pack "$project" --no-restore --configuration Release \
+            --output artifacts -p:GeneratePackageOnBuild=false -p:Version="$version"
 
-      # Publish
-      - name: publish on version change
-        id: publish_nuget
-        uses: rohith/publish-nuget@v2
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
         with:
-          # Filepath of the project to be packaged, relative to root of repository
-          PROJECT_FILE_PATH: HtmlParser/NMyVision.HtmlParser.csproj
-          TAG_COMMIT: ${{ steps.release_tag.outputs.create }}
-          
-          # NuGet package id, used for version detection & defaults to project name
-          PACKAGE_NAME: NMyVision.HtmlParser
-          
-          # API key to authenticate with NuGet server
-          NUGET_KEY: ${{secrets.NUGET_API_KEY}}
+          user: mgambill5
+
+      - name: Publish to NuGet
+        shell: bash
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push 'artifacts/*.nupkg' \
+            --source https://api.nuget.org/v3/index.json \
+            --api-key "$NUGET_API_KEY" --skip-duplicate

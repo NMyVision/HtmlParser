@@ -4,13 +4,13 @@
     <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
     <Authors>Matt Gambill</Authors>
     <Description>A Simple html parser.</Description>
-    <PackageProjectUrl>https://github.com/NMyVision/HtmlParser</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/NMyVision/NMyVision.HtmlParser</PackageProjectUrl>
     <PackageTags>NMyVision, HtmlParser</PackageTags>
     <Copyright>2019</Copyright>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
     <RepositoryType></RepositoryType>
-    <RepositoryUrl>https://github.com/NMyVision/HtmlParser</RepositoryUrl>
+    <RepositoryUrl>https://github.com/NMyVision/NMyVision.HtmlParser</RepositoryUrl>
     <Version>2.0.1</Version>
     <PackageReadmeFile>README.md</PackageReadmeFile>
 

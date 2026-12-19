@@ -1,11 +1,11 @@
 # Simple HTML parser
 
-Convert html string into a simple object[]. Handles real world html, and optionally JSX-like syntax.
+NMyVision.HtmlParser 2.0.1 parses HTML into a tree of nodes and supports opt-in JSX syntax. It targets .NET Standard 2.0 and .NET 8.
 
 ![NuGet](https://img.shields.io/nuget/v/NMyVision.HtmlParser?raw=true&style=flat-square&logo=nuget)
 
 ``` cs
-Install-Package NMyVision.HtmlParser
+Install-Package NMyVision.HtmlParser -Version 2.0.1
 ```
 
 ## Simple Example
@@ -192,10 +192,13 @@ What JSX mode adds:
 
 ## Releases
 
-2.0.1
-- Bug fix: attributes were dropped when a line break (LF) followed the tag name, e.g. `<svg\n  width="24">`, and the element was read as text
+### 2.0.1
 
-2.0.0
+- Fixed attribute parsing when a line feed follows the tag name. For example, the parser now preserves both attributes in `<svg\n  width="24" height="24">`.
+- Added regression tests for LF-separated attributes and a multiline comment followed by an SVG with five self-closing paths.
+- Upgrading from 1.0.9? HTML remains the default. Use `ParserOptions.Jsx` to parse JSX fragments, components, expressions, and spread attributes.
+
+### 2.0.0
 - JSX-like syntax mode (`ParserOptions.Jsx`): expression containers, expression/spread attributes, fragments, component detection
 - New node type `Expression`; new members `HtmlNode.IsComponent()`, `HtmlNode.IsFragment()`, `HtmlAttributeCollection.IsExpression()`, `HtmlAttributeCollection.Spreads`
 - Parser core rewritten to read the source string directly instead of a `Queue<char>`, removing per-character allocations and string concatenation
